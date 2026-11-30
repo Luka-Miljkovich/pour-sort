@@ -74,7 +74,9 @@ function validGame(g: any): g is GameState {
     Number.isInteger(g.undosLeft) &&
     typeof g.extraUsed === 'boolean' &&
     Number.isInteger(g.moves) &&
-    typeof g.won === 'boolean'
+    typeof g.won === 'boolean' &&
+    (g.minMoves === undefined || (Number.isInteger(g.minMoves) && g.minMoves >= 0)) &&
+    (g.minExact === undefined || typeof g.minExact === 'boolean')
   );
 }
 

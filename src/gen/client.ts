@@ -1,7 +1,7 @@
 import type { Board } from '../core/board';
-import { analyzeBoard } from './analyze';
+import { analyzeBoard, minMovesOf } from './analyze';
 import { generateLevel, GeneratedLevel } from './generator';
-import type { AnalyzeStatus, WorkerRequest, WorkerResponse } from './protocol';
+import type { AnalyzeStatus, MinMoves, WorkerRequest, WorkerResponse } from './protocol';
 // Inlined as a blob: works offline, inside sandboxed hosts, and never goes
 // stale in the service-worker cache.
 import GenWorker from './worker?worker&inline';
@@ -30,6 +30,7 @@ export class GenClient {
         this.pending.delete(r.id);
         if (r.type === 'error') p.reject(new Error(r.message));
         else if (r.type === 'generate') p.resolve(r.level);
+        else if (r.type === 'optimal') p.resolve(r.min);
         else p.resolve(r.status);
       };
       this.worker.onerror = () => this.fallback();
@@ -53,7 +54,13 @@ export class GenClient {
     return new Promise((resolve, reject) =>
       setTimeout(() => {
         try {
-          resolve(req.type === 'generate' ? generateLevel(req.level) : analyzeBoard(req.board));
+          resolve(
+            req.type === 'generate'
+              ? generateLevel(req.level)
+              : req.type === 'optimal'
+                ? minMovesOf(req.board)
+                : analyzeBoard(req.board),
+          );
         } catch (e) {
           reject(e);
         }
@@ -88,6 +95,10 @@ export class GenClient {
 
   prefetch(n: number): void {
     void this.level(n).catch(() => {});
+  }
+
+  minMoves(board: Board): Promise<MinMoves | null> {
+    return this.call<MinMoves | null>({ type: 'optimal', board });
   }
 
   analyze(board: Board): Promise<AnalyzeStatus> {

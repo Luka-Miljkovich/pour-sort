@@ -195,3 +195,59 @@ export function solve(start: State, opts: SolveOptions = {}): SolveResult {
   }
   return { status: 'unsolvable', moves: [], nodes: expanded };
 }
+
+export interface OptimalResult {
+  /** exact minimum when status is 'optimal'; best known upper bound when 'bound' */
+  status: 'optimal' | 'bound' | 'unsolvable';
+  moves: Move[];
+  nodes: number;
+}
+
+/**
+ * Exact minimum number of pours (A* with an admissible heuristic).
+ * Each pour lowers the total number of colour runs by at most one, so
+ * runs − colours never overestimates the moves left. The goal is tested when a
+ * state is expanded, which makes the first solution found a shortest one.
+ * If the node budget runs out, falls back to a fast solve and reports it as a bound.
+ */
+export function solveOptimal(start: State, maxNodes = 400_000): OptimalResult {
+  const colors = new Set(start.join('')).size;
+  const states: State[] = [start];
+  const parent: number[] = [-1];
+  const moveOf: (Move | null)[] = [null];
+  const gOf: number[] = [0];
+  const best = new Map<string, number>([[keyOf(start), 0]]);
+  const heap = new Heap();
+  heap.push(heuristic(start, colors), 0);
+  let expanded = 0;
+
+  while (heap.size > 0) {
+    const id = heap.pop();
+    const st = states[id];
+    const g = gOf[id];
+    if (g > best.get(keyOf(st))!) continue; // stale entry
+    if (isSolvedState(st)) {
+      const moves: Move[] = [];
+      for (let c = id; parent[c] !== -1; c = parent[c]) moves.push(moveOf[c]!);
+      moves.reverse();
+      return { status: 'optimal', moves, nodes: expanded };
+    }
+    if (++expanded > maxNodes) {
+      const fast = solve(start, { maxNodes: 200_000, weight: 1.2 });
+      return { status: fast.status === 'solved' ? 'bound' : 'unsolvable', moves: fast.moves, nodes: expanded };
+    }
+    for (const m of genMoves(st)) {
+      const nx = applyMove(st, m);
+      const key = keyOf(nx);
+      const prev = best.get(key);
+      if (prev !== undefined && prev <= g + 1) continue;
+      best.set(key, g + 1);
+      states.push(nx);
+      parent.push(id);
+      moveOf.push(m);
+      gOf.push(g + 1);
+      heap.push(g + 1 + heuristic(nx, colors), states.length - 1);
+    }
+  }
+  return { status: 'unsolvable', moves: [], nodes: expanded };
+}

@@ -80,3 +80,19 @@ describe('save / load', () => {
     expect(writeSave(broken, defaultSave())).toBe(false);
   });
 });
+
+describe('minimum moves in saves', () => {
+  it('round-trips minMoves and still loads older saves without it', () => {
+    const kv = new Mem();
+    const g = { ...midGame(), minMoves: 31, minExact: true };
+    writeSave(kv, { ...defaultSave(), maxLevel: 42, game: g });
+    expect(loadSave(kv).game!.minMoves).toBe(31);
+
+    const old = midGame() as any;
+    delete old.minMoves;
+    kv.setItem(SAVE_KEY, JSON.stringify({ v: 1, maxLevel: 42, game: old, settings: { sound: true, symbols: false } }));
+    const back = loadSave(kv);
+    expect(back.game).not.toBeNull();
+    expect(back.game!.minMoves).toBeUndefined();
+  });
+});

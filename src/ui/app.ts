@@ -1,6 +1,7 @@
 import { Board, Bottle, CAPACITY, canPour, hasUsefulMove, isComplete } from '../core/board';
 import {
   addBottle,
+  isPerfect,
   canAddBottle,
   canUndo,
   GameState,
@@ -73,7 +74,7 @@ export class App {
           <div class="level-label">Level <span class="chip hidden-chip" hidden>${ICONS.eyeOff}<span>Hidden</span></span></div>
           <div class="level-num">–</div>
         </div>
-        <div class="hud-mid"><div class="moves-num">0</div><div class="moves-label">moves</div></div>
+        <div class="hud-mid"><div class="moves-num">0</div><div class="moves-label">moves</div><div class="moves-min" hidden></div></div>
         <div class="hud-right">
           <button class="icon-btn" data-act="symbols" aria-label="Toggle colour symbols">${ICONS.shapes}</button>
           <button class="icon-btn" data-act="sound" aria-label="Toggle sound"></button>
@@ -104,6 +105,7 @@ export class App {
           <div class="win-kicker">Level <span class="win-level"></span></div>
           <div class="win-title">Sorted!</div>
           <div class="win-sub"></div>
+          <div class="win-min" hidden></div>
           <button class="pill primary big" data-act="next"><span>Next level</span>${ICONS.next}</button>
         </div>
       </div>
@@ -156,7 +158,7 @@ export class App {
     try {
       const lv = await this.gen.level(n);
       this.data.maxLevel = Math.max(this.data.maxLevel, n);
-      this.setGame(newGame(n, lv.board));
+      this.setGame(newGame(n, lv.board, { moves: lv.minMoves, exact: lv.minExact }));
       this.persist();
     } catch (err) {
       console.error(err);
@@ -175,6 +177,23 @@ export class App {
     this.rebuildBottles();
     this.updateHud();
     this.gen.prefetch(g.level + 1);
+    if (g.minMoves === undefined) void this.fillMinMoves(g);
+  }
+
+  /** Older saves have no minimum stored: work it out in the worker and keep it. */
+  private async fillMinMoves(g: GameState) {
+    try {
+      const min = await this.gen.minMoves(g.initial);
+      if (!min || !this.game || this.game.level !== g.level || this.game.minMoves !== undefined) return;
+      this.game = { ...this.game, minMoves: min.moves, minExact: min.exact };
+      this.persist();
+      this.updateHud();
+      // replacing the game object voids any check still in flight, so run it again
+      if (this.game.won) this.showWin(false);
+      else if ($(this.root, '.sheet-wrap').hidden) void this.checkStuck();
+    } catch {
+      /* the counter simply shows no minimum */
+    }
   }
 
   private persist() {
@@ -254,6 +273,9 @@ export class App {
     $(this.root, '.level-num').textContent = g ? String(g.level) : '–';
     $(this.root, '.hidden-chip').hidden = !(g && levelSpec(g.level).hidden);
     $(this.root, '.moves-num').textContent = g ? String(g.moves) : '0';
+    const min = $(this.root, '.moves-min');
+    min.hidden = !g || g.minMoves === undefined;
+    if (g && g.minMoves !== undefined) min.textContent = `min ${g.minExact === false ? '≤' : ''}${g.minMoves}`;
     const undoLeft = g ? g.undosLeft : 0;
     this.root.querySelectorAll<HTMLElement>('[data-badge="undo"]').forEach((e) => (e.textContent = String(undoLeft)));
     $(this.root, '[data-badge="undo2"]').textContent = `(${undoLeft})`;
@@ -624,6 +646,17 @@ export class App {
     this.select(null);
     $(this.root, '.win-level').textContent = String(g.level);
     $(this.root, '.win-sub').textContent = `Solved in ${g.moves} move${g.moves === 1 ? '' : 's'}`;
+    const winMin = $(this.root, '.win-min');
+    winMin.hidden = g.minMoves === undefined;
+    winMin.classList.toggle('perfect', isPerfect(g));
+    if (g.minMoves !== undefined) {
+      const min = `${g.minExact === false ? 'at most ' : ''}${g.minMoves}`;
+      winMin.textContent = isPerfect(g)
+        ? g.moves < g.minMoves
+          ? `Under the minimum of ${g.minMoves}, thanks to the extra bottle`
+          : `Perfect: the minimum is ${g.minMoves}`
+        : `Minimum: ${min} move${g.minMoves === 1 ? '' : 's'} (${g.moves - g.minMoves} over)`;
+    }
     const conf = $(this.root, '.confetti');
     conf.innerHTML = '';
     if (fresh) {

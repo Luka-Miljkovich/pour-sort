@@ -128,6 +128,30 @@ button svg {
 .hud-mid {
   text-align: center;
 }
+.moves-min {
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #f4d58a;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.moves-min[hidden] {
+  display: none;
+}
+.win-min {
+  margin: -14px 0 22px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.win-min[hidden] {
+  display: none;
+}
+.win-min.perfect {
+  color: #f4d58a;
+}
 .moves-num {
   font-size: 24px;
   font-weight: 700;

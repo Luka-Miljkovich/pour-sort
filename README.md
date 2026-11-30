@@ -10,6 +10,7 @@ An offline, installable pour-sort puzzle for iPhone. Vanilla TypeScript and Vite
 - All matching top units pour together, as many as fit.
 - You win when every bottle is empty or full of a single colour.
 - **Helpers:** 5 undos per level, restart, and one extra empty bottle per level. Restart refills the undos and gives the extra bottle back.
+- **Minimum moves:** under the move counter you see the fewest pours that solve the level, e.g. "min 37". It's computed by an exact search (A\* with a heuristic that never overestimates) and checked against brute-force search in the tests. The win screen tells you whether you matched it.
 - When no useful pour is left, or the solver proves the position can't be solved any more, a sheet offers Undo / Extra bottle / Restart.
 
 ## Levels and difficulty
@@ -58,7 +59,7 @@ Changing the generator only changes levels you haven't started yet. A level in p
 npm install
 npm run dev            # http://localhost:5173 (also on your LAN)
 npm test               # rules, win detection, game actions, save/load, generator
-npm run verify-levels  # levels 1–200: solvable, deterministic, difficulty rises (~80 s)
+npm run verify-levels  # levels 1–200: solvable, proven minimum, deterministic, difficulty rises (~2 min)
 npm run build          # dist/ incl. generated service worker
 npm run icons          # re-render icons (needs Playwright)
 ```

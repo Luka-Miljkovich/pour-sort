@@ -8,7 +8,7 @@
  */
 import { Board, CAPACITY, fromColors } from '../core/board';
 import { levelSeed, mulberry32, shuffle } from '../core/rng';
-import { applyMove, encode, genMoves, Move, solve, State } from './solver';
+import { applyMove, encode, genMoves, Move, solve, solveOptimal, State } from './solver';
 
 /** Bump only if you intentionally want every level to change. Saved games keep their own board. */
 export const GENERATOR_VERSION = 1;
@@ -63,7 +63,12 @@ export interface GeneratedLevel {
   level: number;
   spec: LevelSpec;
   board: Board;
+  /** a shortest solution when minExact, otherwise the best one found */
   solution: Move[];
+  /** fewest pours that solve the level (without the extra bottle) */
+  minMoves: number;
+  /** true when minMoves is proven minimal */
+  minExact: boolean;
   metrics: Metrics;
   generatorVersion: number;
 }
@@ -147,11 +152,18 @@ export function generateLevel(level: number, debug?: (m: Metrics) => void): Gene
   if (cands.length === 0) throw new Error(`could not generate level ${level}`);
   cands.sort((a, b) => a.metrics.score - b.metrics.score);
   const pick = cands[Math.round(spec.percentile * (cands.length - 1))];
+  // Exact minimum for the chosen board only (candidate scoring stays unchanged,
+  // so every level keeps the same board as before).
+  const opt = solveOptimal(encode(pick.cols));
+  const exact = opt.status === 'optimal';
+  const solution = exact || opt.moves.length < pick.solution.length ? opt.moves : pick.solution;
   return {
     level,
     spec,
     board: fromColors(pick.cols, spec.hidden),
-    solution: pick.solution,
+    solution,
+    minMoves: solution.length,
+    minExact: exact,
     metrics: pick.metrics,
     generatorVersion: GENERATOR_VERSION,
   };

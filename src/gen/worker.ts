@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-import { analyzeBoard } from './analyze';
+import { analyzeBoard, minMovesOf } from './analyze';
 import { generateLevel } from './generator';
 import type { WorkerRequest, WorkerResponse } from './protocol';
 
@@ -10,6 +10,7 @@ ctx.onmessage = (e: MessageEvent<WorkerRequest>) => {
   let res: WorkerResponse;
   try {
     if (req.type === 'generate') res = { id: req.id, type: 'generate', level: generateLevel(req.level) };
+    else if (req.type === 'optimal') res = { id: req.id, type: 'optimal', min: minMovesOf(req.board) };
     else res = { id: req.id, type: 'analyze', status: analyzeBoard(req.board) };
   } catch (err) {
     res = { id: req.id, type: 'error', message: String(err) };

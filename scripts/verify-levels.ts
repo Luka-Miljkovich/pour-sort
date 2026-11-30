@@ -36,6 +36,8 @@ for (let n = 1; n <= TO; n++) {
     b = r.board;
   }
   if (!isSolved(b)) failures.push(`level ${n}: solution does not solve the board`);
+  if (!g.minExact) failures.push(`level ${n}: minimum moves not proven (best known ${g.minMoves})`);
+  if (g.minMoves !== g.solution.length) failures.push(`level ${n}: minMoves ${g.minMoves} != solution ${g.solution.length}`);
   const colors = new Set(g.board.flat().map((u) => u.c)).size;
   if (colors !== g.spec.colors) failures.push(`level ${n}: expected ${g.spec.colors} colours, got ${colors}`);
   if (n % 10 === 0 && JSON.stringify(generateLevel(n).board) !== JSON.stringify(g.board))
@@ -75,12 +77,12 @@ function spearman(x: number[], y: number[]) {
 }
 const mean = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
 
-console.log('\nLevel  Colors Hidden  Moves  DeadEnd  Branch  Score');
+console.log('\nLevel  Colors Hidden  Moves  MinMoves  DeadEnd  Branch  Score');
 for (const r of rows) {
   if (r.level <= 3 || r.level % 10 === 0 || r.level === TO)
     console.log(
       `${String(r.level).padStart(5)}  ${String(r.spec.colors).padStart(6)} ${(r.spec.hidden ? 'yes' : '').padStart(6)}` +
-        `  ${String(r.metrics.solutionLength).padStart(5)}  ${(r.metrics.deadEndRate * 100).toFixed(0).padStart(6)}%` +
+        `  ${String(r.metrics.solutionLength).padStart(5)}  ${String(r.minMoves).padStart(8)}  ${(r.metrics.deadEndRate * 100).toFixed(0).padStart(6)}%` +
         `  ${r.metrics.branching.toFixed(1).padStart(6)}  ${r.metrics.score.toFixed(1).padStart(5)}`,
     );
 }
@@ -125,9 +127,11 @@ if (CSV) {
   console.log(`wrote ${CSV}`);
 }
 
+const minAvg = (a: GeneratedLevel[]) => mean(a.map((r) => r.minMoves));
+console.log(`Minimum moves: first 20 avg ${minAvg(rows.slice(0, 20)).toFixed(1)}  →  last 20 avg ${minAvg(rows.slice(-20)).toFixed(1)}`);
 console.log(`\nChecked ${TO} levels in ${((Date.now() - t0) / 1000).toFixed(1)}s.`);
 if (failures.length) {
   console.error(`\nFAILED (${failures.length}):\n  ` + failures.join('\n  '));
   process.exit(1);
 }
-console.log(`OK: all ${TO} levels solvable, deterministic, difficulty trends upward.`);
+console.log(`OK: all ${TO} levels solvable with a proven minimum, deterministic, difficulty trends upward.`);

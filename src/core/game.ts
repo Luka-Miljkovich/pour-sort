@@ -17,10 +17,15 @@ export interface GameState {
   extraUsed: boolean;
   moves: number;
   won: boolean;
+  /** fewest pours that solve the level without the extra bottle (absent in older saves) */
+  minMoves?: number;
+  /** false when minMoves is only the best known solution, not a proven minimum */
+  minExact?: boolean;
 }
 
-export function newGame(level: number, initial: Board): GameState {
+export function newGame(level: number, initial: Board, min?: { moves: number; exact: boolean }): GameState {
   return {
+    ...(min ? { minMoves: min.moves, minExact: min.exact } : {}),
     level,
     initial: cloneBoard(initial),
     board: cloneBoard(initial),
@@ -68,7 +73,7 @@ export function undo(g: GameState): GameState {
 
 /** Restart the level: original board, helpers refilled. */
 export function restart(g: GameState): GameState {
-  return newGame(g.level, g.initial);
+  return newGame(g.level, g.initial, g.minMoves !== undefined ? { moves: g.minMoves, exact: g.minExact !== false } : undefined);
 }
 
 export function canAddBottle(g: GameState): boolean {
@@ -84,4 +89,9 @@ export function addBottle(g: GameState): GameState {
     history: g.history.map((b) => [...b, []]),
     extraUsed: true,
   };
+}
+
+/** True when the level was finished in the minimum number of pours. */
+export function isPerfect(g: GameState): boolean {
+  return g.won && g.minMoves !== undefined && g.moves <= g.minMoves;
 }
