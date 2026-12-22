@@ -1,6 +1,29 @@
-# Pour — colour sort puzzle
+# Pour: colour sort puzzle
 
-An offline, installable pour-sort puzzle for iPhone. Vanilla TypeScript and Vite, no backend, and no runtime dependencies.
+Sort the coloured liquids until every bottle holds a single colour. Pour is a web app that installs to your iPhone Home Screen, opens full screen and works offline. It's written in vanilla TypeScript with Vite, with no backend and no runtime dependencies.
+
+**[Play it in your browser](https://luka-miljkovich.github.io/pour-sort/)** or [install it on your iPhone](#install-on-iphone-add-to-home-screen).
+
+<p>
+  <img src="docs/colours.jpg" width="260" alt="Level 1 after two moves: nine bottles of coloured liquid, with a move counter reading 2 and a minimum of 21">
+  <img src="docs/symbols.jpg" width="260" alt="The same board in colourblind mode, with a different shape on each colour">
+</p>
+
+## Features
+
+- **Colourblind mode:** put a different shape on every colour, so you never have to rely on colour alone.
+- **Endless levels:** they start at 7 colours and build up to 12. Some later levels hide the lower layers until you uncover them.
+- **Minimum moves:** each level shows the fewest moves needed to solve it, and the win screen tells you if you matched it.
+- **Undo, restart and an extra bottle:** you get 5 undos and one spare bottle per level.
+- **Dead-end warning:** the game tells you when the position can't be solved any more.
+- **Saves every move:** close the app and carry on exactly where you stopped.
+
+## Accessibility
+
+- Tap the shapes button at the top right to turn on colourblind mode. Red is a circle, orange a triangle, yellow a square, green a diamond, and so on for all 12 colours. The setting is saved.
+- The colours were chosen to differ in lightness as well as hue.
+- Every bottle has a text label listing its colours for screen readers. Hidden layers are announced as hidden.
+- Pour animations are shorter when Reduce Motion is on.
 
 ## Rules
 
@@ -68,7 +91,7 @@ Pushing to `main` runs the tests and level verification, builds, and deploys to 
 
 ## Install on iPhone (Add to Home Screen)
 
-1. Open the game's URL in **Safari**. Other browsers on iOS can't install web apps with offline support in the same way.
+1. Open [the game](https://luka-miljkovich.github.io/pour-sort/) in **Safari**. Other browsers on iOS can't install web apps with offline support in the same way.
 2. Tap the **Share** button: the square with an arrow pointing up. It's in the bottom toolbar, or behind the **⋯** menu on iOS 26.
 3. Scroll down and tap **Add to Home Screen**.
 4. Leave **Open as Web App** switched on if you see it, keep the name "Pour" (or rename it), and tap **Add**.
